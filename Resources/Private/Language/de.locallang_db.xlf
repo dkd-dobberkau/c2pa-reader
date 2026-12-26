@@ -9,7 +9,10 @@
             <trans-unit id="status.valid"><source>Signature valid, signer unknown (not on the trust list, or no trust list installed)</source><target>Signatur gültig, Aussteller unbekannt (nicht auf der Trust List oder keine Trust List installiert)</target></trans-unit>
             <trans-unit id="status.invalid"><source>Signature invalid or manifest damaged</source><target>Signatur ungültig oder Manifest beschädigt</target></trans-unit>
             <trans-unit id="status.unreadable"><source>Not checked (format unsupported or read error)</source><target>Nicht geprüft (Format nicht unterstützt oder Lesefehler)</target></trans-unit>
-            <trans-unit id="ai"><source>Marked as AI-generated (claim of the manifest)</source><target>Als KI-generiert gekennzeichnet (Angabe des Manifests)</target></trans-unit>
+            <trans-unit id="ai"><source>AI according to the manifest (claim of the manifest)</source><target>KI laut Manifest (Angabe des Manifests)</target></trans-unit>
+            <trans-unit id="ai.none"><source>No AI claim</source><target>Keine KI-Angabe</target></trans-unit>
+            <trans-unit id="ai.generated"><source>AI-generated</source><target>KI-generiert</target></trans-unit>
+            <trans-unit id="ai.involved"><source>AI involved (provided or changed by an AI system, creation left open)</source><target>KI beteiligt (von einem KI-System bereitgestellt oder geändert, Erzeugung offen)</target></trans-unit>
             <trans-unit id="agents"><source>Software agents named in the manifest</source><target>Im Manifest genannte Software</target></trans-unit>
             <trans-unit id="ai_manual"><source>AI-generated (set by editors)</source><target>KI-generiert (Angabe der Redaktion)</target></trans-unit>
             <trans-unit id="ai_manual.description"><source>Set this when the file is AI-generated but carries no Content Credentials saying so. The frontend shows the AI notice for either source.</source><target>Setzen, wenn die Datei KI-generiert ist, aber keine Content Credentials das angeben. Das Frontend zeigt den KI-Hinweis für beide Quellen.</target></trans-unit>

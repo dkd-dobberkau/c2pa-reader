@@ -28,11 +28,18 @@ ExtensionManagementUtility::addTCAcolumns('sys_file_metadata', [
             ],
         ],
     ],
+    // Values: CredentialReader::AI_NONE, AI_GENERATED, AI_INVOLVED.
     'tx_c2pareader_ai' => [
         'label' => $lll . 'ai',
         'config' => [
-            'type' => 'check',
+            'type' => 'select',
+            'renderType' => 'selectSingle',
             'readOnly' => true,
+            'items' => [
+                ['label' => $lll . 'ai.none', 'value' => 0],
+                ['label' => $lll . 'ai.generated', 'value' => 1],
+                ['label' => $lll . 'ai.involved', 'value' => 2],
+            ],
         ],
     ],
     'tx_c2pareader_agents' => [

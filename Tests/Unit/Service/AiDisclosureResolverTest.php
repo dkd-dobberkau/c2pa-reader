@@ -90,6 +90,51 @@ final class AiDisclosureResolverTest extends UnitTestCase
     }
 
     #[Test]
+    public function involvementFromCredentialsGivesAnInvolvedDisclosure(): void
+    {
+        $disclosure = (new AiDisclosureResolver())->resolve($this->file([
+            'tx_c2pareader_ai' => 2,
+            'tx_c2pareader_agents' => 'Anthropic Files 1.0.0, Claude',
+        ]));
+
+        self::assertNotNull($disclosure);
+        self::assertSame(AiDisclosure::SOURCE_CREDENTIALS, $disclosure->source);
+        self::assertSame(AiDisclosure::KIND_INVOLVED, $disclosure->kind);
+        self::assertTrue($disclosure->isInvolvement());
+        self::assertSame('Anthropic Files 1.0.0, Claude', $disclosure->agents);
+    }
+
+    #[Test]
+    public function generatedIsTheDefaultKind(): void
+    {
+        $disclosure = (new AiDisclosureResolver())->resolve($this->file(['tx_c2pareader_ai' => 1]));
+
+        self::assertSame(AiDisclosure::KIND_GENERATED, $disclosure?->kind);
+        self::assertFalse($disclosure?->isInvolvement());
+    }
+
+    #[Test]
+    public function editorFlagTakesPrecedenceOverInvolvement(): void
+    {
+        // "AI-generated" from the editors says more than "AI involved" from the manifest.
+        $disclosure = (new AiDisclosureResolver())->resolve($this->file([
+            'tx_c2pareader_ai' => 2,
+            'tx_c2pareader_ai_manual' => 1,
+        ]));
+
+        self::assertSame(AiDisclosure::SOURCE_EDITOR, $disclosure?->source);
+        self::assertSame(AiDisclosure::KIND_GENERATED, $disclosure?->kind);
+    }
+
+    #[Test]
+    public function involvementAsDatabaseStringIsAccepted(): void
+    {
+        $disclosure = (new AiDisclosureResolver())->resolve($this->file(['tx_c2pareader_ai' => '2']));
+
+        self::assertSame(AiDisclosure::KIND_INVOLVED, $disclosure?->kind);
+    }
+
+    #[Test]
     public function databaseStringValuesAreAccepted(): void
     {
         // Depending on the driver, values from the database arrive as strings.

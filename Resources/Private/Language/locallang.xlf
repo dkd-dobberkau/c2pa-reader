@@ -3,6 +3,7 @@
     <file source-language="en" datatype="plaintext" original="locallang.xlf" product-name="c2pa_reader">
         <body>
             <trans-unit id="badge.ai"><source>AI-generated</source></trans-unit>
+            <trans-unit id="badge.aiInvolved"><source>AI involved</source></trans-unit>
             <trans-unit id="badge.source.credentials"><source>according to Content Credentials</source></trans-unit>
             <trans-unit id="badge.trustedSigner"><source>signer on the C2PA trust list</source></trans-unit>
             <trans-unit id="badge.source.editor"><source>according to the editors</source></trans-unit>

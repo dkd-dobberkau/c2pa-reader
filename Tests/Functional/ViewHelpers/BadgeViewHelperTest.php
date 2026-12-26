@@ -50,6 +50,18 @@ final class BadgeViewHelperTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function rendersInvolvementBadgeForClaudeFiles(): void
+    {
+        $html = $this->render(['uid' => 7, 'tx_c2pareader_ai' => 2, 'tx_c2pareader_agents' => 'Anthropic Files 1.0.0, Claude']);
+
+        self::assertStringContainsString('class="c2pa-badge c2pa-badge--credentials c2pa-badge--involved" id="c2pa-badge-7"', $html);
+        self::assertStringContainsString('AI involved', $html);
+        self::assertStringNotContainsString('AI-generated', $html);
+        self::assertStringContainsString('according to Content Credentials', $html);
+        self::assertStringContainsString('(Anthropic Files 1.0.0, Claude)', $html);
+    }
+
+    #[Test]
     public function trustedSignerIsMentioned(): void
     {
         $html = $this->render(['uid' => 7, 'tx_c2pareader_ai' => 1, 'tx_c2pareader_status' => 'trusted']);

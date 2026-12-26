@@ -130,16 +130,21 @@ metadata.
 
 ### In the frontend: AI notice
 
-An image, video or audio file gets a notice when **either** of these is true:
+An image, video or audio file gets a notice in this order:
 
-1. the manifest declares it AI-generated and the signature is valid (`tx_c2pareader_ai`):
+1. the manifest declares it AI-generated and the signature is valid (`tx_c2pareader_ai` = 1):
    "AI-generated – according to Content Credentials (OpenAI Media Service API, ChatGPT gpt-image)";
 2. an editor has set the switch (`tx_c2pareader_ai_manual`):
-   "AI-generated – according to the editors".
+   "AI-generated – according to the editors";
+3. the manifest says an AI system provided or changed the file, without saying that it
+   created the content, and the signature is valid (`tx_c2pareader_ai` = 2):
+   "AI involved – according to Content Credentials (Anthropic Files 1.0.0, Claude)".
 
 When the status is `trusted`, the notice adds "signer on the C2PA trust list".
 
-The manifest takes precedence because it is signed. Labels exist in English and German
+The manifest's "AI-generated" takes precedence because it is signed. An editor's
+"AI-generated" comes before "AI involved" because it says more. The "AI involved" notice
+has the extra class `c2pa-badge--involved` (dashed border). Labels exist in English and German
 (`Resources/Private/Language/locallang.xlf`, `de.locallang.xlf`).
 
 **Option A: automatically on all fluid_styled_content images.** Add the site set
@@ -182,7 +187,7 @@ labelled (for example under Art. 50 of the EU AI Act).
 | Field | Values | Meaning |
 |---|---|---|
 | `tx_c2pareader_status` | `none`, `trusted`, `valid`, `invalid`, `unreadable` | result of the check (see below) |
-| `tx_c2pareader_ai` | 0 / 1 | 1 = the manifest declares the file AI-generated. Only set when the signature is valid. |
+| `tx_c2pareader_ai` | 0 / 1 / 2 | 1 = the manifest declares the file AI-generated; 2 = the manifest says an AI system provided or changed the file (AI involved). Only set when the signature is valid. |
 | `tx_c2pareader_agents` | text, max. 255 characters | generating software (`claim_generator_info`) and the `softwareAgent` of the actions |
 | `tx_c2pareader_checked` | Unix timestamp | last check |
 | `tx_c2pareader_issues` | C2PA status codes, comma-separated | why the file is `invalid`, e.g. `claimSignature.mismatch`; empty otherwise. `signingCredential.untrusted` alone is not listed: it never makes a file invalid |
@@ -204,6 +209,20 @@ When an action in the active manifest has the IPTC `digitalSourceType`
 `trainedAlgorithmicMedia` or `compositeWithTrainedAlgorithmicMedia`. This is the case for
 images from ChatGPT or Adobe Firefly, for example. `algorithmicMedia` (computed, without a
 trained model) does not count.
+
+### When does a file count as "AI involved"?
+
+When an action in the active manifest is a known vendor action that says an AI system
+provided or changed the file but leaves open whether it created the content. So far this
+is `com.anthropic.claude.provided`: files from Claude carry it with the description "Claude
+provided this file at the request of a user and may have created or modified the file
+contents", and no `digitalSourceType`. The credential is the same whether Claude created
+or edited the file, so the extension cannot tell the two apart. The list is
+`CredentialReader::AI_INVOLVEMENT_ACTIONS`.
+
+Claude's signer (Anthropic Content Credentials Root CA) is not on the C2PA trust list
+(checked 2026-12-26), so these files are `valid`, not `trusted`. SVG files from Claude also
+carry a manifest, but neither the verifier nor this extension reads SVG.
 
 ## Limitations
 
@@ -334,6 +353,7 @@ again. Expected results:
 | `libpng-test.png` | none | 0 |
 | `no_manifest.jpg` | none | 0 |
 | `chatgpt-gpt-image.png` | valid, or trusted with trust lists | 1 (`trainedAlgorithmicMedia`) |
+| `claude-chart.png`, `claude-logo.png` | valid, also with trust lists | 2 (`com.anthropic.claude.provided`) |
 | `ai.webp`, `ai.gif`, `ai.avif`, `ai.heic`, `ai.mp4`, `ai.mov`, `ai.wav`, `ai.mp3`, `ai.m4a` | valid | 1 |
 
 To cross-check, use the verifier's CLI: `vendor/bin/c2pa-verify <file>`.

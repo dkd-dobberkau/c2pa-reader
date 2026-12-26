@@ -49,7 +49,10 @@ final class CredentialReaderTest extends UnitTestCase
      */
     public static function fixtureProvider(): iterable
     {
-        yield 'AI image from ChatGPT' => ['ai/chatgpt-gpt-image.png', 'image/png', CredentialReader::STATUS_VALID, 1, 'OpenAI Media Service API, ChatGPT gpt-image'];
+        yield 'AI image from ChatGPT' => ['ai/chatgpt-gpt-image.png', 'image/png', CredentialReader::STATUS_VALID, CredentialReader::AI_GENERATED, 'OpenAI Media Service API, ChatGPT gpt-image'];
+        // Claude's credential says only that Claude provided the file (com.anthropic.claude.provided), not that a model created it.
+        yield 'chart provided by Claude' => ['ai/claude-chart.png', 'image/png', CredentialReader::STATUS_VALID, CredentialReader::AI_INVOLVED, 'Anthropic Files 1.0.0, Claude'];
+        yield 'logo provided by Claude' => ['ai/claude-logo.png', 'image/png', CredentialReader::STATUS_VALID, CredentialReader::AI_INVOLVED, 'Anthropic Files 1.0.0, Claude'];
         yield 'created, algorithmicMedia (no trained model)' => ['c2pa-rs/C.jpg', 'image/jpeg', CredentialReader::STATUS_VALID, 0, 'make_test_images 0.33.1, c2pa-rs 0.33.1, Make Test Images 0.33.1'];
         yield 'opened and edited' => ['c2pa-rs/CA.jpg', 'image/jpeg', CredentialReader::STATUS_VALID, 0, 'make_test_images 0.33.1, c2pa-rs 0.33.1'];
         yield 'broken claim signature' => ['c2pa-rs/E-sig-CA.jpg', 'image/jpeg', CredentialReader::STATUS_INVALID, 0, 'make_test_images 0.33.1, c2pa-rs 0.33.1'];
@@ -69,6 +72,35 @@ final class CredentialReaderTest extends UnitTestCase
         self::assertSame($ai, $result['tx_c2pareader_ai']);
         self::assertSame($agents, $result['tx_c2pareader_agents']);
         self::assertGreaterThanOrEqual($before, $result['tx_c2pareader_checked']);
+    }
+
+    #[Test]
+    public function claudeFileStaysValidWithTheTrustLists(): void
+    {
+        // The Anthropic Content Credentials Root CA is not on the C2PA trust list (checked 2026-12-26).
+        $result = $this->reader(withTrustLists: true)->read($this->file(self::FIXTURES . 'ai/claude-chart.png', 'image/png'));
+
+        self::assertSame(CredentialReader::STATUS_VALID, $result['tx_c2pareader_status']);
+        self::assertSame(CredentialReader::AI_INVOLVED, $result['tx_c2pareader_ai']);
+    }
+
+    #[Test]
+    public function changedByteRemovesTheClaudeInvolvement(): void
+    {
+        $bytes = (string)file_get_contents(self::FIXTURES . 'ai/claude-chart.png');
+        $offset = intdiv(strlen($bytes), 2);
+        $bytes[$offset] = chr(ord($bytes[$offset]) ^ 0xFF);
+        $tampered = tempnam(sys_get_temp_dir(), 'c2pa-test');
+        file_put_contents($tampered, $bytes);
+
+        try {
+            $result = $this->reader()->read($this->file($tampered, 'image/png'));
+        } finally {
+            unlink($tampered);
+        }
+
+        self::assertSame(CredentialReader::STATUS_INVALID, $result['tx_c2pareader_status']);
+        self::assertSame(CredentialReader::AI_NONE, $result['tx_c2pareader_ai']);
     }
 
     /**

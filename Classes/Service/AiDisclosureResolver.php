@@ -10,8 +10,10 @@ use TYPO3\CMS\Core\Resource\FileInterface;
 /**
  * Decides whether an AI notice is shown for a file.
  *
- * The Content Credentials claim takes precedence over the editors' flag because it is
- * signed. tx_c2pareader_ai is only set when the signature is valid (see
+ * Order: "AI-generated" from the Content Credentials (signed), then "AI-generated"
+ * from the editors, then "AI involved" from the Content Credentials. An editor's
+ * "AI-generated" says more than a manifest that leaves open whether the AI created
+ * the content. tx_c2pareader_ai is only set when the signature is valid (see
  * CredentialReader). Works with File and FileReference: TYPO3 passes the metadata
  * through getProperty().
  */
@@ -21,23 +23,33 @@ final class AiDisclosureResolver
 
     public function resolve(FileInterface $file): ?AiDisclosure
     {
-        if ($this->flag($file, 'tx_c2pareader_ai')) {
-            return new AiDisclosure(
-                AiDisclosure::SOURCE_CREDENTIALS,
-                (string)($this->property($file, 'tx_c2pareader_agents') ?? ''),
-                $this->property($file, 'tx_c2pareader_status') === CredentialReader::STATUS_TRUSTED,
-            );
+        $claim = $this->int($file, 'tx_c2pareader_ai');
+        if ($claim === CredentialReader::AI_GENERATED) {
+            return $this->fromCredentials($file, AiDisclosure::KIND_GENERATED);
         }
-        if ($this->flag($file, self::FIELD_MANUAL)) {
+        if ($this->int($file, self::FIELD_MANUAL) === 1) {
             return new AiDisclosure(AiDisclosure::SOURCE_EDITOR);
+        }
+        if ($claim === CredentialReader::AI_INVOLVED) {
+            return $this->fromCredentials($file, AiDisclosure::KIND_INVOLVED);
         }
 
         return null;
     }
 
-    private function flag(FileInterface $file, string $field): bool
+    private function fromCredentials(FileInterface $file, string $kind): AiDisclosure
     {
-        return (int)($this->property($file, $field) ?? 0) === 1;
+        return new AiDisclosure(
+            AiDisclosure::SOURCE_CREDENTIALS,
+            (string)($this->property($file, 'tx_c2pareader_agents') ?? ''),
+            $this->property($file, 'tx_c2pareader_status') === CredentialReader::STATUS_TRUSTED,
+            $kind,
+        );
+    }
+
+    private function int(FileInterface $file, string $field): int
+    {
+        return (int)($this->property($file, $field) ?? 0);
     }
 
     private function property(FileInterface $file, string $field): mixed

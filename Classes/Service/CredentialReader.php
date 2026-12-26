@@ -30,6 +30,13 @@ final class CredentialReader
     public const STATUS_INVALID = 'invalid';
     public const STATUS_UNREADABLE = 'unreadable';
 
+    /** Values of tx_c2pareader_ai: what the signed manifest says about AI. */
+    public const AI_NONE = 0;
+    /** A trained model created the content (IPTC digitalSourceType). */
+    public const AI_GENERATED = 1;
+    /** An AI system provided or changed the file, without saying that it created the content. */
+    public const AI_INVOLVED = 2;
+
     /** The fields in sys_file_metadata that only this class fills. */
     public const FIELDS = [
         'tx_c2pareader_status',
@@ -56,6 +63,16 @@ final class CredentialReader
         'compositeWithTrainedAlgorithmicMedia',
     ];
 
+    /**
+     * Vendor actions that say an AI system provided or changed the file but leave open
+     * whether it created the content. Claude writes com.anthropic.claude.provided
+     * ("Claude provided this file at the request of a user and may have created or
+     * modified the file contents"), without a digitalSourceType.
+     */
+    private const AI_INVOLVEMENT_ACTIONS = [
+        'com.anthropic.claude.provided',
+    ];
+
     public function __construct(
         private readonly LoggerInterface $logger,
         private readonly ExtensionSettings $settings,
@@ -70,13 +87,13 @@ final class CredentialReader
     }
 
     /**
-     * @return array{tx_c2pareader_status: string, tx_c2pareader_ai: int, tx_c2pareader_agents: string, tx_c2pareader_checked: int, tx_c2pareader_issues: string}
+     * @return array{tx_c2pareader_status: string, tx_c2pareader_ai: self::AI_*, tx_c2pareader_agents: string, tx_c2pareader_checked: int, tx_c2pareader_issues: string}
      */
     public function read(FileInterface $file): array
     {
         $result = [
             'tx_c2pareader_status' => self::STATUS_UNREADABLE,
-            'tx_c2pareader_ai' => 0,
+            'tx_c2pareader_ai' => self::AI_NONE,
             'tx_c2pareader_agents' => '',
             'tx_c2pareader_checked' => time(),
             'tx_c2pareader_issues' => '',
@@ -107,9 +124,9 @@ final class CredentialReader
                 ValidationState::Valid => self::STATUS_VALID,
                 ValidationState::Invalid => self::STATUS_INVALID,
             };
-            // The AI flag is only a claim made by the manifest.
+            // The AI value is only a claim made by the manifest.
             // It is only taken over when the signature is valid.
-            $result['tx_c2pareader_ai'] = ($valid && $this->isAiGenerated($activeManifest)) ? 1 : 0;
+            $result['tx_c2pareader_ai'] = $valid ? $this->aiClaim($activeManifest) : self::AI_NONE;
             $result['tx_c2pareader_agents'] = mb_substr(implode(', ', $this->softwareAgents($activeManifest)), 0, 255);
             if (!$valid) {
                 $result['tx_c2pareader_issues'] = substr(implode(',', $this->failureCodes($report)), 0, 255);
@@ -185,18 +202,27 @@ final class CredentialReader
         return $actions;
     }
 
-    /** @param array<string, mixed> $manifest */
-    private function isAiGenerated(array $manifest): bool
+    /**
+     * AI_GENERATED wins over AI_INVOLVED: a manifest may name both.
+     *
+     * @param array<string, mixed> $manifest
+     * @return self::AI_*
+     */
+    private function aiClaim(array $manifest): int
     {
+        $claim = self::AI_NONE;
         foreach ($this->actions($manifest) as $action) {
             $sourceType = (string)($action['digitalSourceType'] ?? '');
             // The value is an IPTC URI, e.g. http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia
             if (in_array(basename($sourceType), self::AI_SOURCE_TYPES, true)) {
-                return true;
+                return self::AI_GENERATED;
+            }
+            if (in_array((string)($action['action'] ?? ''), self::AI_INVOLVEMENT_ACTIONS, true)) {
+                $claim = self::AI_INVOLVED;
             }
         }
 
-        return false;
+        return $claim;
     }
 
     /**

@@ -13,3 +13,7 @@
 .c2pa-badge__label {
     font-weight: 600;
 }
+/* "AI involved": the manifest leaves open whether the AI created the content. */
+.c2pa-badge--involved {
+    border-style: dashed;
+}

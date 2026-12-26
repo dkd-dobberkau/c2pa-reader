@@ -6,6 +6,20 @@ All notable changes to this extension. The format follows
 
 ## [Unreleased]
 
+### Added
+- "AI involved": files whose signed manifest says an AI system provided or changed them,
+  without saying that it created the content, get `tx_c2pareader_ai` = 2 and the notice
+  "AI involved – according to Content Credentials" (German "KI beteiligt", CSS class
+  `c2pa-badge--involved`). Recognised so far: `com.anthropic.claude.provided`, which Claude
+  writes into every file it provides. Before, such files had no AI notice.
+- Test files from Claude in `Tests/Fixtures/ai/` (`claude-chart.png`, `claude-logo.png`).
+
+### Changed
+- `tx_c2pareader_ai` is shown as a read-only select (no claim / AI-generated / AI involved)
+  instead of a checkbox. Stored values 0 and 1 keep their meaning.
+- An editor's "AI-generated" now takes precedence over "AI involved" from the manifest;
+  "AI-generated" from the manifest still comes first.
+
 ## [0.3.0] - 2026-11-26
 
 ### Added

@@ -62,6 +62,16 @@ final class ReadCredentialsOnUploadTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function addingAFileFromClaudeStoresAiInvolved(): void
+    {
+        $metadata = $this->metadata($this->add('ai/claude-chart.png', 'claude.png'));
+
+        self::assertSame(CredentialReader::STATUS_VALID, $metadata['tx_c2pareader_status']);
+        self::assertSame(CredentialReader::AI_INVOLVED, (int)$metadata['tx_c2pareader_ai']);
+        self::assertSame('Anthropic Files 1.0.0, Claude', $metadata['tx_c2pareader_agents']);
+    }
+
+    #[Test]
     public function addingAnImageWithoutManifestStoresNone(): void
     {
         $metadata = $this->metadata($this->add('c2pa-rs/no_manifest.jpg', 'plain.jpg'));
